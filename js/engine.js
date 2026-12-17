@@ -39,7 +39,8 @@
   /* ---------- levels ---------- */
   BP.LEVELS = [
     { id: 'intro', name: 'Krebs cycle', tag: 'Intro', blurb: 'Place the 8 intermediates on the ring.' },
-    { id: 'mid', name: 'Krebs cycle enzymes', tag: 'Mid', blurb: 'An arrow lights up. Pick the enzyme that drives it.' }
+    { id: 'mid', name: 'Krebs cycle enzymes', tag: 'Mid', blurb: 'An arrow lights up. Pick the enzyme that drives it.' },
+    { id: 'advanced', name: 'Krebs cycle regulation', tag: 'Advanced', blurb: 'What speeds it up, what slows it down, what poisons it.', soon: true }
   ];
   BP.DECOYS = { intro: 3, mid: 2 };
 

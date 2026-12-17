@@ -48,21 +48,15 @@
   function clock(ms) { var t = Math.floor(ms / 1000); return Math.floor(t / 60) + ':' + ('0' + (t % 60)).slice(-2); }
 
   /* ---------- home ---------- */
-  function home(note) {
-    var p = BP.pathway(PATHWAY);
-    var levelChips = h('div', { class: 'chips' }, BP.LEVELS.map(function (l) {
-      return h('button', { class: 'chip' + (prefs.level === l.id ? ' on' : ''), 'aria-pressed': String(prefs.level === l.id),
-        onclick: function () { prefs.level = l.id; store.set('level', l.id); home(); } },
-        [h('span', { class: 'chip-tag', text: l.tag }), h('b', { text: l.name }), h('span', { class: 'chip-blurb', text: l.blurb })]);
-    }));
-    var hints = h('label', { class: 'toggle' + (prefs.level === 'intro' ? '' : ' hidden') }, [
-      h('input', { type: 'checkbox', checked: prefs.hints, onchange: function (e) { prefs.hints = e.target.checked; store.set('hints', prefs.hints); } }),
-      h('span', { text: 'Show carbon counts on empty slots' })
-    ]);
-    var themes = h('div', { class: 'themes', role: 'group', 'aria-label': 'Theme' }, [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']].map(function (t) {
+  function themeSwitch() {
+    return h('div', { class: 'themes', role: 'group', 'aria-label': 'Theme' }, [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']].map(function (t) {
       return h('button', { class: prefs.theme === t[0] ? 'on' : '', 'aria-pressed': String(prefs.theme === t[0]),
         onclick: function () { prefs.theme = t[0]; store.set('theme', t[0]); applyTheme(); home(); } }, [t[1]]);
     }));
+  }
+
+  function home(note) {
+    var p = BP.pathway(PATHWAY);
     screen([
       h('header', { class: 'hero' }, [
         h('p', { class: 'tag', text: C.edition === 'preview' ? 'Free preview' : 'Prototype' }),
@@ -70,25 +64,43 @@
         h('p', { class: 'muted', text: RIVALS ? 'Race to rebuild the ' + p.name + ' before your rival does.' : 'Rebuild the ' + p.name + ' against the clock, then beat your best score.' })
       ]),
       note ? h('p', { class: 'note', text: note }) : null,
-      h('section', { class: 'stack' }, [h('h2', { text: 'Level' }), levelChips, hints]),
       h('section', { class: 'stack' }, [
-        h('button', { class: 'btn primary', onclick: function () { play({ mode: 'match', seed: BP.newSeed(), level: prefs.level }); } }, [RIVALS ? 'Quick match' : 'Timed run']),
+        h('button', { class: 'btn primary', onclick: function () { menu('match'); } }, [RIVALS ? 'Quick match' : 'Timed run']),
         h('div', { class: 'row' }, [
-          h('button', { class: 'btn', onclick: function () { play({ mode: 'practice', seed: BP.newSeed(), level: prefs.level }); } }, ['Practice']),
-          RIVALS ? h('button', { class: 'btn', onclick: enterCode }, ['Enter a challenge']) : null
-        ]),
-        bestLine()
+          h('button', { class: 'btn stack', onclick: function () { menu('practice'); } }, ['Practice', h('span', { class: 'sub', text: 'No clock, pick your level' })]),
+          RIVALS ? h('button', { class: 'btn stack', onclick: enterCode }, ['Enter a code', h('span', { class: 'sub', text: "Play a friend's run" })]) : null
+        ])
       ]),
-      themes,
+      themeSwitch(),
       h('p', { class: 'small muted footnote', text: 'Pathway: ' + p.name + ' (' + p.aka.join(', ') + '), ' + p.location.toLowerCase() + '.' })
     ]);
   }
 
-  function bestKey(level) { return 'best.' + PATHWAY + '.' + level; }
-  function bestLine() {
-    var b = store.get(bestKey(prefs.level), null);
-    return b ? h('p', { class: 'small muted', text: 'Your best on this level: ' + b.score + ' points in ' + clock(b.ms) + '.' }) : null;
+  /* Timed run and Practice each open a settings screen, like the anatomy app's Quick match: pick a level, then go. */
+  function menu(mode) {
+    var timed = mode === 'match';
+    var hints = h('label', { class: 'toggle' }, [
+      h('input', { type: 'checkbox', checked: prefs.hints, onchange: function (e) { prefs.hints = e.target.checked; store.set('hints', prefs.hints); } }),
+      h('span', { text: 'Show carbon counts on empty slots (Intro)' })
+    ]);
+    screen([
+      h('h2', { class: 'screen-head', text: timed ? (RIVALS ? 'Quick match' : 'Timed run') : 'Practice' }),
+      h('p', { class: 'muted', text: timed ? 'Every right piece scores 100, plus up to 100 more for speed. Wrong pieces cost 25. Beat your best on each level.' :
+        'No clock and no score. Wrong pieces explain themselves, and the ones you missed are listed at the end.' }),
+      h('div', { class: 'stack' }, BP.LEVELS.map(function (l) {
+        var b = store.get(bestKey(l.id), null);
+        return h('button', { class: 'btn stack level', disabled: !!l.soon, onclick: function () {
+          prefs.level = l.id; store.set('level', l.id);
+          play({ mode: mode, seed: BP.newSeed(), level: l.id });
+        } }, [h('span', { class: 'level-name' }, [h('span', { class: 'chip-tag', text: l.tag }), ' ' + l.name]),
+              h('span', { class: 'sub', text: l.soon ? 'Coming next' : l.blurb + (timed && b ? ' Best: ' + b.score + '.' : '') })]);
+      })),
+      hints,
+      h('button', { class: 'btn quiet', onclick: function () { home(); } }, ['Back'])
+    ]);
   }
+
+  function bestKey(level) { return 'best.' + PATHWAY + '.' + level; }
 
   function enterCode() {
     var box = h('textarea', { placeholder: 'Paste the code or link your friend sent', 'aria-label': 'Challenge code' });
@@ -471,6 +483,7 @@
         play({ mode: opts.mode === 'practice' ? 'practice' : 'match', seed: BP.newSeed(), level: round.level });
       } }, [opts.mode === 'practice' ? 'Practice again' : 'Play again']),
       share,
+      h('button', { class: 'btn', onclick: function () { menu(opts.mode === 'practice' ? 'practice' : 'match'); } }, ['Change level']),
       h('button', { class: 'btn quiet', onclick: function () { home(); } }, ['Home'])
     ]);
   }

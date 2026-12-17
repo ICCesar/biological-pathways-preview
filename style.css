@@ -161,3 +161,9 @@ textarea { min-height: 80px; font-size: .78rem; font-family: ui-monospace, Conso
 }
 
 .score.best b { color: var(--muted); }
+.btn .sub { display: block; font-weight: 400; font-size: .85rem; color: var(--muted); }
+.btn.stack { flex-direction: column; gap: 2px; }
+.btn.level { align-items: flex-start; text-align: left; min-height: 64px; }
+.btn.level .level-name { font-size: 1.05rem; }
+.btn:disabled { opacity: .5; cursor: default; }
+.screen-head { font-size: 1.8rem; padding-top: 14px; }
