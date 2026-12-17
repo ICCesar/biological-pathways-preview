@@ -38,8 +38,8 @@
 
   /* ---------- levels ---------- */
   BP.LEVELS = [
-    { id: 'intro', name: 'Build the Wheel', tag: 'Intro', blurb: 'Place the 8 intermediates on the ring.' },
-    { id: 'mid', name: 'Enzyme on the Arrow', tag: 'Mid', blurb: 'An arrow lights up. Pick the enzyme that drives it.' }
+    { id: 'intro', name: 'Krebs cycle', tag: 'Intro', blurb: 'Place the 8 intermediates on the ring.' },
+    { id: 'mid', name: 'Krebs cycle enzymes', tag: 'Mid', blurb: 'An arrow lights up. Pick the enzyme that drives it.' }
   ];
   BP.DECOYS = { intro: 3, mid: 2 };
 
