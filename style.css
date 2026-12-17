@@ -1,5 +1,5 @@
 /* Layout idea: the pathway ring in the middle, scores above, the tray of tiles below.
-   Follows the phone (light if unknown), with a dark theme (violet-black with a lime accent). Kept distinct from the anatomy app's slate-and-teal look. */
+   Follows the phone (light if unknown), with a dark theme (violet-black with a leaf-green accent). Kept distinct from the anatomy app's slate-and-teal look. */
 :root {
   --display: "Fraunces", Georgia, serif;
   --body: "Inter", "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
@@ -32,10 +32,10 @@
   --line: #3b3452;       /* borders */
   --ink: #ece8f6;        /* main text */
   --muted: #a49db9;      /* secondary text */
-  --accent: #c2ef4e;     /* lime: primary actions, lit arrows */
-  --accent-soft: #2f3a16;
+  --accent: #5fd98a;     /* leaf green: primary actions, lit arrows */
+  --accent-soft: #183526;
   --on-accent: #13101c;
-  --accent-shadow: #7f9e2a;
+  --accent-shadow: #2f8a55;
   --good: #5eead4;       /* teal: a piece locked in */
   --good-soft: #123b39;
   --bad: #fb7185;
@@ -159,3 +159,5 @@ textarea { min-height: 80px; font-size: .78rem; font-family: ui-monospace, Conso
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+.score.best b { color: var(--muted); }

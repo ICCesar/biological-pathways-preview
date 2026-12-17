@@ -6,6 +6,8 @@
   var app = document.getElementById('app');
   var SVGNS = 'http://www.w3.org/2000/svg';
   var PATHWAY = 'krebs';
+  // The rival, challenge links and racing a friend stay switched off until the core game is settled.
+  var RIVALS = false;
 
   var store = {
     get: function (k, d) { try { var v = localStorage.getItem('bp.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -65,20 +67,27 @@
       h('header', { class: 'hero' }, [
         h('p', { class: 'tag', text: C.edition === 'preview' ? 'Free preview' : 'Prototype' }),
         h('h1', { text: 'Biological Pathways' }),
-        h('p', { class: 'muted', text: 'Race to rebuild the ' + p.name + ' before your rival does.' })
+        h('p', { class: 'muted', text: RIVALS ? 'Race to rebuild the ' + p.name + ' before your rival does.' : 'Rebuild the ' + p.name + ' against the clock, then beat your best score.' })
       ]),
       note ? h('p', { class: 'note', text: note }) : null,
       h('section', { class: 'stack' }, [h('h2', { text: 'Level' }), levelChips, hints]),
       h('section', { class: 'stack' }, [
-        h('button', { class: 'btn primary', onclick: function () { play({ mode: 'match', seed: BP.newSeed(), level: prefs.level }); } }, ['Quick match']),
+        h('button', { class: 'btn primary', onclick: function () { play({ mode: 'match', seed: BP.newSeed(), level: prefs.level }); } }, [RIVALS ? 'Quick match' : 'Timed run']),
         h('div', { class: 'row' }, [
           h('button', { class: 'btn', onclick: function () { play({ mode: 'practice', seed: BP.newSeed(), level: prefs.level }); } }, ['Practice']),
-          h('button', { class: 'btn', onclick: enterCode }, ['Enter a challenge'])
-        ])
+          RIVALS ? h('button', { class: 'btn', onclick: enterCode }, ['Enter a challenge']) : null
+        ]),
+        bestLine()
       ]),
       themes,
       h('p', { class: 'small muted footnote', text: 'Pathway: ' + p.name + ' (' + p.aka.join(', ') + '), ' + p.location.toLowerCase() + '.' })
     ]);
+  }
+
+  function bestKey(level) { return 'best.' + PATHWAY + '.' + level; }
+  function bestLine() {
+    var b = store.get(bestKey(prefs.level), null);
+    return b ? h('p', { class: 'small muted', text: 'Your best on this level: ' + b.score + ' points in ' + clock(b.ms) + '.' }) : null;
   }
 
   function enterCode() {
@@ -131,13 +140,15 @@
       done: false,
       missed: {}
     };
-    var rival = !timed ? null : (opts.rival || { name: 'Rival', events: BP.botEvents(opts.seed, round.targets.length) });
+    var rival = !timed || !RIVALS ? null : (opts.rival || { name: 'Rival', events: BP.botEvents(opts.seed, round.targets.length) });
     var pieces = round.targets.length;
 
     /* top bar */
     var you = h('div', { class: 'score you' }, [h('span', { class: 'who', text: 'You' }), h('b', { text: '0' })]);
     var time = h('div', { class: 'clock', text: timed ? '0:00' : 'Practice' });
+    var best = store.get(bestKey(round.level), null);
     var them = rival ? h('div', { class: 'score them' }, [h('span', { class: 'who', text: rival.name }), h('b', { text: '0' })]) :
+      timed ? h('div', { class: 'score them best' }, [h('span', { class: 'who', text: 'Best' }), h('b', { text: best ? String(best.score) : '-' })]) :
       h('div', { class: 'score them' }, [h('span', { class: 'who', text: 'Mistakes' }), h('b', { text: '0' })]);
     var youBar = h('i'), themBar = h('i');
     var bars = rival ? h('div', { class: 'bars', 'aria-hidden': 'true' }, [h('div', { class: 'bar you' }, [youBar]), h('div', { class: 'bar them' }, [themBar])]) : null;
@@ -381,7 +392,7 @@
       prompt,
       feedback,
       tray,
-      h('button', { class: 'btn quiet', onclick: function () { home(); } }, [timed ? 'Quit match' : 'Done practicing'])
+      h('button', { class: 'btn quiet', onclick: function () { home(); } }, [timed ? (RIVALS ? 'Quit match' : 'Quit run') : 'Done practicing'])
     ]);
     paint();
     tick();
@@ -404,6 +415,17 @@
       ]);
     } else {
       head = wrong === 0 ? 'Clean round' : 'Round complete';
+      if (opts.mode === 'match') {
+        var prev = store.get(bestKey(round.level), null);
+        if (!prev || mine > prev.score || (mine === prev.score && myTime < prev.ms)) {
+          store.set(bestKey(round.level), { score: mine, ms: myTime });
+          head = prev ? 'New best' : head;
+        }
+        verdict = h('div', { class: 'versus' }, [
+          h('div', { class: 'side you won' }, [h('span', { text: 'Score' }), h('b', { text: String(mine) }), h('span', { class: 'small muted', text: clock(myTime) })]),
+          h('div', { class: 'side' }, [h('span', { text: 'Previous best' }), h('b', { text: prev ? String(prev.score) : '-' }), h('span', { class: 'small muted', text: prev ? clock(prev.ms) : 'first run' })])
+        ]);
+      }
     }
     var missedNames = Object.keys(missed).map(function (id) {
       var t = round.tray.filter(function (x) { return x.id === id; })[0];
@@ -411,7 +433,7 @@
     });
     var totals = Object.keys(p.totals).map(function (k) { return p.totals[k] + ' ' + k; }).join(', ');
     var share = null;
-    if (opts.mode === 'match') {
+    if (opts.mode === 'match' && RIVALS) {
       var nameBox = h('input', { value: prefs.name, maxlength: '24', placeholder: 'Your name', 'aria-label': 'Your name' });
       var out = h('textarea', { readonly: true, 'aria-label': 'Challenge link' });
       var msg = h('p', { class: 'note' });
@@ -455,7 +477,7 @@
 
   /* ---------- start: a challenge link opens straight into the race ---------- */
   var m = location.hash.match(/c=(BP1\.[A-Za-z0-9_-]+)/);
-  if (m) {
+  if (m && RIVALS) {
     var ch = BP.decodeChallenge(m[1]);
     history.replaceState(null, '', location.pathname + location.search);
     if (ch) startChallenge(ch); else home('That challenge link did not work.');
